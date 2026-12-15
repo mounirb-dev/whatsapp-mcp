@@ -147,8 +147,14 @@ name, paste the URL, and Continue.
 Any MCP client works the same way: this is a standard Model Context Protocol
 server over streamable HTTP, with nothing specific to one vendor.
 
-Once it connects, all 23 tools are available and the assistant can read and send
+Once it connects, all 26 tools are available and the assistant can read and send
 on your number.
+
+To send something later, ask for it: *"Tell Ana happy birthday tomorrow at
+9am."* The assistant calls `wa_schedule_send`, and `wa_list_scheduled` and
+`wa_cancel_scheduled` show and undo what is waiting. The server has to be
+running at that time; a message more than an hour late is marked `missed`
+rather than sent.
 
 ![Claude calling the WhatsApp tools: status, recent messages and a summary of the day](../assets/07-claude-using-it.png)
 

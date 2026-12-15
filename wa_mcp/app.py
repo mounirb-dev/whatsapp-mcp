@@ -319,6 +319,64 @@ async def wa_send(to: str, text: str, reply_to: str = "",
 
 
 @mcp.tool
+async def wa_schedule_send(to: str, text: str, when: str = "",
+                           in_minutes: float = 0) -> dict[str, Any]:
+    """Schedule a text message to be sent later.
+
+    Give either `when` (ISO-8601, e.g. 2026-12-16T09:00:00+01:00; a time with
+    no offset is read as the server's local time) or `in_minutes`.
+
+    Same recipient rules as wa_send: pass a name and let this tool resolve it;
+    when several match it refuses and lists them, so ask which one is meant.
+    The server must be running at that time. One that is over an hour late
+    because the server was down is marked `missed` instead of sent.
+
+    Confirm the recipient, text and time with the user before scheduling.
+    """
+    try:
+        from . import schedule
+
+        jid = await _resolve_chat(to)
+        row = await schedule.add(rt().store, jid, text,
+                                 schedule.parse_when(when, in_minutes))
+        return {"ok": True, "scheduled": schedule._public(row)}
+    except ValueError as exc:
+        return {"ok": False, "error": str(exc)}
+    except Exception as exc:
+        return _fail(exc)
+
+
+@mcp.tool
+async def wa_list_scheduled(status: str = "pending") -> dict[str, Any]:
+    """Scheduled messages, soonest first.
+
+    `status` is pending, sent, failed, missed or cancelled; empty for all.
+    """
+    try:
+        from . import schedule
+
+        rows = await schedule.list_rows(rt().store, status)
+        return {"ok": True, "count": len(rows),
+                "scheduled": [schedule._public(r) for r in rows]}
+    except Exception as exc:
+        return _fail(exc)
+
+
+@mcp.tool
+async def wa_cancel_scheduled(id: str) -> dict[str, Any]:
+    """Cancel a pending scheduled message by the id wa_list_scheduled shows."""
+    try:
+        from . import schedule
+
+        return {"ok": True,
+                "cancelled": schedule._public(await schedule.cancel(rt().store, id))}
+    except ValueError as exc:
+        return {"ok": False, "error": str(exc)}
+    except Exception as exc:
+        return _fail(exc)
+
+
+@mcp.tool
 async def wa_send_media(to: str, media_base64: str, kind: str = "image",
                         caption: str = "", filename: str = "",
                         reply_token: str = "") -> dict[str, Any]:
@@ -434,6 +492,9 @@ class Auth:
         if path in self.PUBLIC:
             return await self.app(scope, receive, send)
 
+        if path == "/login" and scope.get("method") == "POST" and self._login_on():
+            return await self._login(scope, receive, send)
+
         if any(path.startswith(p) for p in self.SKIP):
             return await _plain(send, 404, b'{"error":"not_found"}')
 
@@ -465,12 +526,43 @@ class Auth:
                         and scope.get("path") == "/connect"):
                     return await self.app(scope, receive, send)
                 if self._is_browser(scope, headers):
-                    return await _sign_in_page(send, scope, self.token_hint)
+                    return await _sign_in_page(
+                        send, scope, self.token_hint, login=self._login_on())
                 return await _plain(send, 401, b'{"error":"unauthorized"}')
         elif (from_url and self._is_browser(scope, headers)
               and scope.get("path") != "/logout"):
             return await _set_session(send, presented[7:], scope)
         await self.app(scope, receive, send)
+
+    def _login_on(self) -> bool:
+        return bool(self.rt is not None and self.rt.settings.login_user
+                    and self.rt.settings.login_password)
+
+    async def _login(self, scope, receive, send) -> None:
+        """POST /login: username + password in, session cookie out."""
+        from urllib.parse import parse_qs
+
+        from . import accounts
+
+        body = b""
+        while True:
+            msg = await receive()
+            body += msg.get("body", b"")
+            if len(body) > 4096:
+                return await _plain(send, 413, b'{"error":"too_large"}')
+            if not msg.get("more_body"):
+                break
+        form = parse_qs(body.decode("utf-8", "replace"))
+        client = (scope.get("client") or ("?",))[0]
+        session = await accounts.sign_in(
+            self.rt.store, (form.get("username") or [""])[0],
+            (form.get("password") or [""])[0], client)
+        if session is None:
+            log.warning("failed sign-in from %s", client)
+            status = 429 if accounts.locked(client) else 401
+            return await _sign_in_page(send, scope, self.token_hint,
+                                       login=True, error=True, status=status)
+        return await _set_session(send, session, scope, redirect="/")
 
     @staticmethod
     def _is_browser(scope, headers: dict) -> bool:
@@ -521,14 +613,32 @@ def _with_ticket(send, rt, headers: dict):
     return send_with_cookie
 
 
-async def _sign_in_page(send, scope, token_hint: str = "") -> None:
-    path = scope.get("path", "/")
+async def _sign_in_page(send, scope, token_hint: str = "", login: bool = False,
+                        error: bool = False, status: int = 401) -> None:
+    from html import escape
+
+    path = escape(scope.get("path", "/"), quote=True)
+    if path == "/login":
+        path = "/"
+    login_form = ""
+    if login:
+        notice = ("<p style=\"color:#f15c6d\">Wrong username or password, or too "
+                  "many attempts. Try again in a few minutes.</p>" if error else "")
+        login_form = (
+            '<form method="POST" action="/login">'
+            "<h1>Sign in</h1>" + notice +
+            '<input name="username" placeholder="Username" autofocus '
+            'autocomplete="username">'
+            '<input name="password" type="password" placeholder="Password" '
+            'autocomplete="current-password">'
+            "<button type=submit>Sign in</button></form>"
+            '<p style="margin-top:18px">or use the access token</p>')
     body = (
         '<!doctype html><meta charset="utf-8"><title>Sign in</title>'
         '<meta name="viewport" content="width=device-width,initial-scale=1">'
         "<style>body{background:#0b141a;color:#e9edef;font:15px/1.6 "
         "-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;"
-        "display:grid;place-items:center;height:100vh;margin:0}"
+        "display:grid;place-items:center;align-content:center;height:100vh;margin:0}"
         "form{display:grid;gap:12px;width:min(340px,88vw);text-align:center}"
         "h1{font-size:20px;margin:0 0 4px}p{color:#8696a0;font-size:13px;margin:0}"
         "input{background:#2a3942;border:1px solid #2a3942;border-radius:9px;"
@@ -536,8 +646,9 @@ async def _sign_in_page(send, scope, token_hint: str = "") -> None:
         "input:focus{border-color:#00a884}"
         "button{background:#00a884;color:#111b21;border:0;border-radius:9px;"
         "padding:11px;font:inherit;font-weight:600;cursor:pointer}</style>"
+        + login_form +
         f'<form method="GET" action="{path}">'
-        "<h1>Sign in</h1>"
+        + ("" if login else "<h1>Sign in</h1>") +
         f"<p>{token_hint}</p>"
         '<input name="k" type="password" placeholder="Access token" '
         'autofocus autocomplete="current-password">'
@@ -546,19 +657,20 @@ async def _sign_in_page(send, scope, token_hint: str = "") -> None:
         "Settings has the URL to paste into Claude or any MCP client.</p>"
         "</form>"
     ).encode()
-    await send({"type": "http.response.start", "status": 401,
+    await send({"type": "http.response.start", "status": status,
                 "headers": [(b"content-type", b"text/html; charset=utf-8"),
                             (b"cache-control", b"no-store"),
                             (b"content-length", str(len(body)).encode())]})
     await send({"type": "http.response.body", "body": body})
 
 
-async def _set_session(send, token: str, scope) -> None:
+async def _set_session(send, token: str, scope, redirect: str = "") -> None:
     from urllib.parse import urlencode, parse_qsl
 
     rest = [(k, v) for k, v in parse_qsl(scope.get("query_string", b"").decode())
             if k != "k"]
-    target = scope.get("path", "/") + (f"?{urlencode(rest)}" if rest else "")
+    target = redirect or (
+        scope.get("path", "/") + (f"?{urlencode(rest)}" if rest else ""))
     headers = {k.decode().lower(): v.decode() for k, v in scope.get("headers", [])}
     https = (scope.get("scheme") == "https"
              or headers.get("x-forwarded-proto", "").split(",")[0].strip() == "https")
@@ -598,6 +710,16 @@ def create_app(settings: Settings, storage: Storage):
     async def lifespan(a):
         await RT.start()
 
+        if settings.login_user and settings.login_password:
+            from .accounts import ensure_account
+
+            await ensure_account(RT.store, settings.login_user,
+                                 settings.login_password)
+            log.info("sign-in enabled for user %r", settings.login_user)
+        elif settings.login_user or settings.login_password:
+            log.error("WA_LOGIN_USER and WA_LOGIN_PASSWORD must both be set; "
+                      "sign-in is off")
+
         auth = getattr(RT, "pending_auth", None)
         if auth is not None and not auth.token:
             auth.token = await _stored_token(RT.store)
@@ -630,8 +752,9 @@ def create_app(settings: Settings, storage: Storage):
                     token_hint="Paste the token from WA_AUTH_TOKEN, the "
                                "variable this server was started with.")
 
-    if _is_reachable_from_elsewhere(settings):
-        if settings.allow_open:
+    login_on = bool(settings.login_user and settings.login_password)
+    if login_on or _is_reachable_from_elsewhere(settings):
+        if settings.allow_open and not login_on:
             log.warning("WA_ALLOW_OPEN=1 — reachable from other machines with "
                         "NO authentication. Anyone who finds the URL can read "
                         "and send on this WhatsApp account.")

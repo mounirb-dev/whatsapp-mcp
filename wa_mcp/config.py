@@ -116,6 +116,8 @@ class Settings:
     allow_open: bool = False
     history_days: int = 365
     history_size_mb: int = 500
+    login_user: str = ""
+    login_password: str = ""
 
     @classmethod
     def from_env(cls) -> "Settings":
@@ -131,6 +133,8 @@ class Settings:
             allow_open=_flag("WA_ALLOW_OPEN", False),
             history_days=int(os.getenv("WA_HISTORY_DAYS", "365")),
             history_size_mb=int(os.getenv("WA_HISTORY_SIZE_MB", "500")),
+            login_user=os.getenv("WA_LOGIN_USER", "").strip(),
+            login_password=os.getenv("WA_LOGIN_PASSWORD", ""),
         )
 
 

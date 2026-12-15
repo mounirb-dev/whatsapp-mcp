@@ -20,6 +20,7 @@ UI; this page is the same information, written down.
 | Variable | Default | What it does |
 |---|---|---|
 | `WA_AUTH_TOKEN` | — | Not needed on loopback, where it runs open. Created in the database and shown at startup when reachable from elsewhere, and stable across restarts. `MCP_AUTH_TOKEN` is an alias. |
+| `WA_LOGIN_USER`, `WA_LOGIN_PASSWORD` | — | Username and password sign-in for the web UI, alongside the token. Set both or neither; setting them turns authentication on even on loopback. Five wrong attempts lock that address out for five minutes. |
 | `WA_ALLOW_OPEN` | `0` | Run with no authentication even when reachable. Only for a network you trust. |
 | `PUBLIC_BASE_URL` | — | Tells the server it is reachable from elsewhere, so it protects itself and prints the right link. Set it to the tunnel's address. |
 | `WA_HOST` | `127.0.0.1` | Set `0.0.0.0` to accept connections from other machines; doing so makes the server generate a token. |

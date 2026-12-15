@@ -67,6 +67,10 @@ class Runtime:
 
         self._summary_task = asyncio.create_task(summary_loop(self))
 
+        from .schedule import loop as schedule_loop
+
+        self._schedule_task = asyncio.create_task(schedule_loop(self))
+
         from .whatsapp.client import WhatsApp
 
         self.wa = WhatsApp(
@@ -89,13 +93,15 @@ class Runtime:
             log.info("no number linked yet — open the web UI to pair")
 
     async def stop(self) -> None:
-        if self._summary_task is not None:
-            self._summary_task.cancel()
-            try:
-                await self._summary_task
-            except (asyncio.CancelledError, Exception):
-                pass
-            self._summary_task = None
+        for name in ("_summary_task", "_schedule_task"):
+            task = getattr(self, name, None)
+            if task is not None:
+                task.cancel()
+                try:
+                    await task
+                except (asyncio.CancelledError, Exception):
+                    pass
+                setattr(self, name, None)
         if self.wa is not None:
             await self.wa.stop()
         await self.store.close()

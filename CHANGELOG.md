@@ -12,7 +12,12 @@ or Meta product. The command is `personal-whatsapp-mcp`, and application data
 lives in a `personal-whatsapp-mcp` directory under the platform's data path.
 
 ### Added
-- MCP server with 23 tools, a WhatsApp-Web-style UI, and auto-reply.
+- Username and password sign-in for the web UI (`WA_LOGIN_USER`,
+  `WA_LOGIN_PASSWORD`), with scrypt-hashed storage and attempt lockout.
+- Scheduled sends: `wa_schedule_send`, `wa_list_scheduled` and
+  `wa_cancel_scheduled`. They survive restarts; one more than an hour late is
+  marked `missed` rather than sent.
+- MCP server with 26 tools, a WhatsApp-Web-style UI, and auto-reply.
 - Auto-reply in two modes: an OpenAI-compatible model, or a webhook — either
   waiting for the reply or handing the message over.
 - Guardrails: context-only answering, topic allow/deny, keyword blocks checked

@@ -15,12 +15,12 @@ HEAD = """# personal-whatsapp-mcp — WhatsApp MCP server for Claude and any LLM
 [![CI](https://github.com/Gnaneshdivi/personal-whatsapp-mcp/actions/workflows/ci.yml/badge.svg)](https://github.com/Gnaneshdivi/personal-whatsapp-mcp/actions/workflows/ci.yml)
 [![Python 3.11+](https://img.shields.io/badge/python-3.11%2B-blue)](https://www.python.org/downloads/)
 [![License: MIT](https://img.shields.io/badge/license-MIT-green)](LICENSE)
-[![MCP](https://img.shields.io/badge/MCP-23%20tools-purple)](https://modelcontextprotocol.io)
+[![MCP](https://img.shields.io/badge/MCP-26%20tools-purple)](https://modelcontextprotocol.io)
 
 **Connect your personal WhatsApp number to Claude, ChatGPT, or any
 Model Context Protocol client — and reply automatically when you are away.**
 
-Self-hosted, open source, and a single process. One phone number, 23 MCP tools,
+Self-hosted, open source, and a single process. One phone number, 26 MCP tools,
 a web UI that looks like WhatsApp Web, and an auto-reply you configure rather
 than code.
 
@@ -69,7 +69,7 @@ are in [Setup and installation](#setup-and-installation) below.
 
 Three things sharing one WhatsApp connection:
 
-**An MCP server.** 23 tools — send, search, read threads, download media,
+**An MCP server.** 26 tools — send, search, read threads, download media,
 delivery receipts, group info. Point Claude Desktop, Claude Code, or any MCP
 client at `/mcp`.
 
@@ -108,7 +108,7 @@ follows — see [Choosing a model](#choosing-a-model).
 
 ## MCP tools
 
-All 23 tools exposed at `/mcp`, callable from Claude or any MCP client.
+All 26 tools exposed at `/mcp`, callable from Claude or any MCP client.
 
 | Tool | What it does |
 |---|---|

@@ -94,7 +94,7 @@ https://your-host/mcp?k=<that token>
 
 **Not your own token.** Claude's own warning on that screen says it: *"Claude
 can use all tools from these connectors — including writes — without asking for
-permission during runs."* With your full token that means 23 tools and every
+permission during runs."* With your full token that means 26 tools and every
 conversation, driven by text a stranger wrote.
 
 ### 3. Get the trigger URL

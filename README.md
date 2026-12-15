@@ -3,12 +3,12 @@
 [![CI](https://github.com/Gnaneshdivi/personal-whatsapp-mcp/actions/workflows/ci.yml/badge.svg)](https://github.com/Gnaneshdivi/personal-whatsapp-mcp/actions/workflows/ci.yml)
 [![Python 3.11+](https://img.shields.io/badge/python-3.11%2B-blue)](https://www.python.org/downloads/)
 [![License: MIT](https://img.shields.io/badge/license-MIT-green)](LICENSE)
-[![MCP](https://img.shields.io/badge/MCP-23%20tools-purple)](https://modelcontextprotocol.io)
+[![MCP](https://img.shields.io/badge/MCP-26%20tools-purple)](https://modelcontextprotocol.io)
 
 **Connect your personal WhatsApp number to Claude, ChatGPT, or any
 Model Context Protocol client — and reply automatically when you are away.**
 
-Self-hosted, open source, and a single process. One phone number, 23 MCP tools,
+Self-hosted, open source, and a single process. One phone number, 26 MCP tools,
 a web UI that looks like WhatsApp Web, and an auto-reply you configure rather
 than code.
 
@@ -115,7 +115,7 @@ are in [Setup and installation](#setup-and-installation) below.
 
 Three things sharing one WhatsApp connection:
 
-**An MCP server.** 23 tools — send, search, read threads, download media,
+**An MCP server.** 26 tools — send, search, read threads, download media,
 delivery receipts, group info. Point Claude Desktop, Claude Code, or any MCP
 client at `/mcp`.
 
@@ -154,7 +154,7 @@ follows — see [Choosing a model](#choosing-a-model).
 
 ## MCP tools
 
-All 23 tools exposed at `/mcp`, callable from Claude or any MCP client.
+All 26 tools exposed at `/mcp`, callable from Claude or any MCP client.
 
 | Tool | What it does |
 |---|---|
@@ -167,6 +167,9 @@ All 23 tools exposed at `/mcp`, callable from Claude or any MCP client.
 | `wa_get_thread` | Messages surrounding one message — context around a search hit. |
 | `wa_unread` | Unread count for one chat, or across all chats when `chat` is empty. |
 | `wa_send` | Send a text message. |
+| `wa_schedule_send` | Schedule a text message to be sent later. |
+| `wa_list_scheduled` | Scheduled messages, soonest first. |
+| `wa_cancel_scheduled` | Cancel a pending scheduled message by the id wa_list_scheduled shows. |
 | `wa_send_media` | Send an image, video, audio, document or sticker. |
 | `wa_react` | React to a message. Pass an empty emoji to remove the reaction. |
 | `wa_mark_read` | Mark a chat as read, clearing its unread badge. |
@@ -334,8 +337,14 @@ name, paste the URL, and Continue.
 Any MCP client works the same way: this is a standard Model Context Protocol
 server over streamable HTTP, with nothing specific to one vendor.
 
-Once it connects, all 23 tools are available and the assistant can read and send
+Once it connects, all 26 tools are available and the assistant can read and send
 on your number.
+
+To send something later, ask for it: *"Tell Ana happy birthday tomorrow at
+9am."* The assistant calls `wa_schedule_send`, and `wa_list_scheduled` and
+`wa_cancel_scheduled` show and undo what is waiting. The server has to be
+running at that time; a message more than an hour late is marked `missed`
+rather than sent.
 
 
 #### If the connector will not connect
@@ -630,7 +639,7 @@ message a stranger wrote. So the boundary is not asked of the model:
   — it is not available.
 
 Configure your routine's connector with a restricted token, not your full one.
-A full token has all 23 tools and every chat.
+A full token has all 26 tools and every chat.
 
 ```bash
 python run.py --mint-routine-token
@@ -756,7 +765,7 @@ https://your-host/mcp?k=<that token>
 
 **Not your own token.** Claude's own warning on that screen says it: *"Claude
 can use all tools from these connectors — including writes — without asking for
-permission during runs."* With your full token that means 23 tools and every
+permission during runs."* With your full token that means 26 tools and every
 conversation, driven by text a stranger wrote.
 
 ##### 3. Get the trigger URL
@@ -893,6 +902,7 @@ UI; this page is the same information, written down.
 | Variable | Default | What it does |
 |---|---|---|
 | `WA_AUTH_TOKEN` | — | Not needed on loopback, where it runs open. Created in the database and shown at startup when reachable from elsewhere, and stable across restarts. `MCP_AUTH_TOKEN` is an alias. |
+| `WA_LOGIN_USER`, `WA_LOGIN_PASSWORD` | — | Username and password sign-in for the web UI, alongside the token. Set both or neither; setting them turns authentication on even on loopback. Five wrong attempts lock that address out for five minutes. |
 | `WA_ALLOW_OPEN` | `0` | Run with no authentication even when reachable. Only for a network you trust. |
 | `PUBLIC_BASE_URL` | — | Tells the server it is reachable from elsewhere, so it protects itself and prints the right link. Set it to the tunnel's address. |
 | `WA_HOST` | `127.0.0.1` | Set `0.0.0.0` to accept connections from other machines; doing so makes the server generate a token. |
