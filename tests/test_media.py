@@ -1,4 +1,6 @@
+import asyncio
 import sys
+from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
 import pytest
@@ -78,6 +80,8 @@ async def test_transcribe_audio_runs_once_and_is_cached(setup, monkeypatch):
         return {"text": "hola", "language": "es", "model": name}
 
     monkeypatch.setattr(transcribe, "_run", fake)
+    monkeypatch.setattr(transcribe, "_new_worker", lambda: ThreadPoolExecutor(1))
+    monkeypatch.setattr(transcribe, "_worker", None)
     await setup("m1", "audio", "audio/ogg; codecs=opus", b"payload")
     async with Client(app.mcp) as client:
         first = await client.call_tool("wa_transcribe_audio", {"message_id": "m1"})
@@ -93,9 +97,24 @@ async def test_transcribe_rejects_non_audio(setup):
     assert result.structured_content == {"ok": False, "error": "that message is not audio"}
 
 
+async def test_transcription_worker_exits_when_idle(monkeypatch):
+    monkeypatch.setattr(transcribe, "IDLE_SECONDS", 0.05)
+    monkeypatch.setattr(transcribe, "_new_worker", lambda: ThreadPoolExecutor(1))
+    monkeypatch.setattr(transcribe, "_worker", None)
+    monkeypatch.setattr(transcribe, "_run", lambda path, name, language: {"text": "hola"})
+
+    assert await transcribe._in_worker(Path("a.ogg"), "small", None) == {"text": "hola"}
+    assert transcribe._worker is not None
+    await asyncio.sleep(0.2)
+    assert transcribe._worker is None
+
+
 async def test_transcribe_says_what_to_install(setup, monkeypatch):
     monkeypatch.setitem(sys.modules, "faster_whisper", None)
     monkeypatch.setattr(transcribe, "_models", {})
+    # A thread, so that the patched modules are the ones the worker sees.
+    monkeypatch.setattr(transcribe, "_new_worker", lambda: ThreadPoolExecutor(1))
+    monkeypatch.setattr(transcribe, "_worker", None)
     await setup("m1", "audio", "audio/ogg", b"payload")
     async with Client(app.mcp) as client:
         result = await client.call_tool("wa_transcribe_audio", {"message_id": "m1"})

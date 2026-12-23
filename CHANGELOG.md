@@ -14,6 +14,8 @@ lives in a `personal-whatsapp-mcp` directory under the platform's data path.
 ### Fixed
 - Media download never worked: no store returned the original message bytes,
   so every attachment was reported as predating media support.
+- The speech model stayed in memory after the first transcription. It now runs
+  in a worker process that exits after a minute idle.
 
 ### Changed
 - `wa_download_media` returns images and audio as MCP content and saves the file
