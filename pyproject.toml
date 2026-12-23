@@ -60,6 +60,7 @@ Issues        = "https://github.com/Gnaneshdivi/personal-whatsapp-mcp/issues"
 [project.optional-dependencies]
 postgres = ["asyncpg>=0.29"]
 mongo    = ["motor>=3.4"]
+transcribe = ["faster-whisper>=1.0"]
 dev      = ["pytest>=8.0", "pytest-asyncio>=0.23", "anyio>=4.0", "asgi-lifespan>=2.1",
             "asyncpg>=0.29", "motor>=3.4"]
 

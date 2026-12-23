@@ -115,7 +115,7 @@ are in [Setup and installation](#setup-and-installation) below.
 
 Three things sharing one WhatsApp connection:
 
-**An MCP server.** 26 tools — send, search, read threads, download media,
+**An MCP server.** 27 tools — send, search, read threads, download media,
 delivery receipts, group info. Point Claude Desktop, Claude Code, or any MCP
 client at `/mcp`.
 
@@ -154,7 +154,7 @@ follows — see [Choosing a model](#choosing-a-model).
 
 ## MCP tools
 
-All 26 tools exposed at `/mcp`, callable from Claude or any MCP client.
+All 27 tools exposed at `/mcp`, callable from Claude or any MCP client.
 
 | Tool | What it does |
 |---|---|
@@ -183,7 +183,8 @@ All 26 tools exposed at `/mcp`, callable from Claude or any MCP client.
 | `wa_delivery_status` | Delivery state of your recent messages in a chat: sent, delivered, read. |
 | `wa_list_groups` | Groups this number is in, with names. |
 | `wa_group_info` | Name, topic and participants of a group. |
-| `wa_download_media` | Download the media attached to a message and return it base64-encoded. |
+| `wa_download_media` | Download an image, audio or other attachment: returned as MCP content and saved to disk (path included). |
+| `wa_transcribe_audio` | Text of a voice note, transcribed on your own machine. Needs `pip install ".[transcribe]"`. |
 
 ![Claude calling the WhatsApp tools: status, recent messages and a summary of the day](https://raw.githubusercontent.com/Gnaneshdivi/personal-whatsapp-mcp/main/assets/07-claude-using-it.png)
 
@@ -337,7 +338,7 @@ name, paste the URL, and Continue.
 Any MCP client works the same way: this is a standard Model Context Protocol
 server over streamable HTTP, with nothing specific to one vendor.
 
-Once it connects, all 26 tools are available and the assistant can read and send
+Once it connects, all 27 tools are available and the assistant can read and send
 on your number.
 
 To send something later, ask for it: *"Tell Ana happy birthday tomorrow at
@@ -639,7 +640,7 @@ message a stranger wrote. So the boundary is not asked of the model:
   — it is not available.
 
 Configure your routine's connector with a restricted token, not your full one.
-A full token has all 26 tools and every chat.
+A full token has all 27 tools and every chat.
 
 ```bash
 python run.py --mint-routine-token
@@ -765,7 +766,7 @@ https://your-host/mcp?k=<that token>
 
 **Not your own token.** Claude's own warning on that screen says it: *"Claude
 can use all tools from these connectors — including writes — without asking for
-permission during runs."* With your full token that means 26 tools and every
+permission during runs."* With your full token that means 27 tools and every
 conversation, driven by text a stranger wrote.
 
 ##### 3. Get the trigger URL
@@ -914,6 +915,7 @@ UI; this page is the same information, written down.
 | `WA_HISTORY_SIZE_MB` | `500` | **Pair-time only.** |
 | `WA_DEVICE_OS` | `Chrome` | Shown in WhatsApp → Linked Devices. |
 | `WA_DEVICE_PLATFORM` | `CHROME` | |
+| `WA_TRANSCRIBE_MODEL` | `small` | Whisper model for voice notes (`tiny` to `large-v3`). Needs the `[transcribe]` extra. |
 | `WA_STORE_RAW_PROTO` | `0` | Keeps each message's raw protobuf. Only needed to re-download media never fetched; ~1 KB per message. |
 | `LOG_LEVEL` | `INFO` | |
 

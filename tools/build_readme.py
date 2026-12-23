@@ -69,7 +69,7 @@ are in [Setup and installation](#setup-and-installation) below.
 
 Three things sharing one WhatsApp connection:
 
-**An MCP server.** 26 tools — send, search, read threads, download media,
+**An MCP server.** 27 tools — send, search, read threads, download media,
 delivery receipts, group info. Point Claude Desktop, Claude Code, or any MCP
 client at `/mcp`.
 
@@ -108,7 +108,7 @@ follows — see [Choosing a model](#choosing-a-model).
 
 ## MCP tools
 
-All 26 tools exposed at `/mcp`, callable from Claude or any MCP client.
+All 27 tools exposed at `/mcp`, callable from Claude or any MCP client.
 
 | Tool | What it does |
 |---|---|

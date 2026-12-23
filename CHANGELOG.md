@@ -11,13 +11,23 @@ number that belongs to one person, and because it is not an official WhatsApp
 or Meta product. The command is `personal-whatsapp-mcp`, and application data
 lives in a `personal-whatsapp-mcp` directory under the platform's data path.
 
+### Fixed
+- Media download never worked: no store returned the original message bytes,
+  so every attachment was reported as predating media support.
+
+### Changed
+- `wa_download_media` returns images and audio as MCP content and saves the file
+  to disk (`path`), replacing the `media_base64` field.
+
 ### Added
+- `wa_transcribe_audio`: local speech-to-text for voice notes (optional
+  `[transcribe]` extra).
 - Username and password sign-in for the web UI (`WA_LOGIN_USER`,
   `WA_LOGIN_PASSWORD`), with scrypt-hashed storage and attempt lockout.
 - Scheduled sends: `wa_schedule_send`, `wa_list_scheduled` and
   `wa_cancel_scheduled`. They survive restarts; one more than an hour late is
   marked `missed` rather than sent.
-- MCP server with 26 tools, a WhatsApp-Web-style UI, and auto-reply.
+- MCP server with 27 tools, a WhatsApp-Web-style UI, and auto-reply.
 - Auto-reply in two modes: an OpenAI-compatible model, or a webhook — either
   waiting for the reply or handing the message over.
 - Guardrails: context-only answering, topic allow/deny, keyword blocks checked

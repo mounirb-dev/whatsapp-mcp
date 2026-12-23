@@ -175,7 +175,7 @@ message a stranger wrote. So the boundary is not asked of the model:
   — it is not available.
 
 Configure your routine's connector with a restricted token, not your full one.
-A full token has all 26 tools and every chat.
+A full token has all 27 tools and every chat.
 
 ```bash
 python run.py --mint-routine-token

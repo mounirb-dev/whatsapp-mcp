@@ -32,6 +32,7 @@ UI; this page is the same information, written down.
 | `WA_HISTORY_SIZE_MB` | `500` | **Pair-time only.** |
 | `WA_DEVICE_OS` | `Chrome` | Shown in WhatsApp → Linked Devices. |
 | `WA_DEVICE_PLATFORM` | `CHROME` | |
+| `WA_TRANSCRIBE_MODEL` | `small` | Whisper model for voice notes (`tiny` to `large-v3`). Needs the `[transcribe]` extra. |
 | `WA_STORE_RAW_PROTO` | `0` | Keeps each message's raw protobuf. Only needed to re-download media never fetched; ~1 KB per message. |
 | `LOG_LEVEL` | `INFO` | |
 

@@ -191,7 +191,7 @@ def test_every_imported_package_is_declared():
     base = pyproject.split("dependencies = [", 1)[1].split("]", 1)[0]
     extras = pyproject.split("[project.optional-dependencies]", 1)[1] \
                       .split("[project.scripts]", 1)[0]
-    declared = {d.split("[")[0].lower()
+    declared = {d.split("[")[0].lower().replace("-", "_")
                 for d in re.findall(r'"([A-Za-z0-9_.-]+)', base + extras)}
     declared |= {"dotenv", "pymongo"}
 

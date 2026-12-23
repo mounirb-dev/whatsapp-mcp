@@ -40,7 +40,8 @@ def test_a_device_suffix_does_not_slip_past_the_check():
 
 @pytest.mark.parametrize("tool", [
     "wa_list_chats", "wa_search", "wa_get_messages", "wa_get_thread",
-    "wa_download_media", "wa_list_groups", "wa_group_info", "wa_unread",
+    "wa_download_media", "wa_transcribe_audio",
+    "wa_list_groups", "wa_group_info", "wa_unread",
     "wa_set_reply_settings", "wa_logout", "wa_pair",
 ])
 def test_it_cannot_read_or_change_anything(tool):

@@ -289,6 +289,7 @@ def _msg(d: dict) -> Message:
         quoted_id=d.get("quoted_id"), edited_at=d.get("edited_at"),
         revoked_at=d.get("revoked_at"),
         status=d.get("status") or "sent", status_at=d.get("status_at"),
+        raw_proto=d.get("raw_proto"),
     )
 
 

@@ -147,7 +147,7 @@ name, paste the URL, and Continue.
 Any MCP client works the same way: this is a standard Model Context Protocol
 server over streamable HTTP, with nothing specific to one vendor.
 
-Once it connects, all 26 tools are available and the assistant can read and send
+Once it connects, all 27 tools are available and the assistant can read and send
 on your number.
 
 To send something later, ask for it: *"Tell Ana happy birthday tomorrow at

@@ -351,20 +351,13 @@ def mount_web(app, rt: Runtime, settings: Settings) -> None:
         if row is None or not row.media_meta:
             return PlainTextResponse("no media", status_code=404)
 
-        cache = data_dir() / "media"
-        cache.mkdir(parents=True, exist_ok=True)
         kind = (row.media_meta or {}).get("mimetype") or "application/octet-stream"
-        path = cache / mid.replace("/", "_")
-
-        if not path.exists():
-            try:
-                blob = await rt.wa.download_media(mid)
-            except Exception as exc:
-                return PlainTextResponse(f"download failed: {exc}", status_code=502)
-            if not blob:
-                return PlainTextResponse("no media", status_code=404)
-            path.write_bytes(blob)
-            await rt.store.set_media_ref(mid, str(path))
+        try:
+            path = await rt.wa.media_file(mid)
+        except Exception as exc:
+            return PlainTextResponse(f"download failed: {exc}", status_code=502)
+        if path is None:
+            return PlainTextResponse("no media", status_code=404)
 
         return Response(path.read_bytes(), media_type=kind,
                         headers={"Cache-Control": "private, max-age=86400"})

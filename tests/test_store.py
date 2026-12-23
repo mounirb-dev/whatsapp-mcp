@@ -569,3 +569,9 @@ async def test_our_own_name_is_not_written_onto_their_chat(store, tmp_path):
     await store.upsert_chat_meta("1@s.whatsapp.net")
     await wa._adopt_push_name("1@s.whatsapp.net", _Src(from_me=True), "Gnanesh")
     assert await _name_of(store, "1@s.whatsapp.net") is None
+
+
+async def test_get_message_returns_raw_proto_for_media_download(store):
+    await store.upsert_message(msg("m1", raw_proto=b"\x0a\x04test"))
+    got = await store.get_message("m1")
+    assert bytes(got.raw_proto) == b"\x0a\x04test"

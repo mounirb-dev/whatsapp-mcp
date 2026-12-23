@@ -3,7 +3,9 @@ from __future__ import annotations
 import asyncio
 import base64
 import logging
+import re
 import time
+from pathlib import Path
 from typing import Any, Awaitable, Callable
 
 from ..errors import NotConnected, RateLimited, SendFailed
@@ -801,6 +803,26 @@ class WhatsApp:
         body.ParseFromString(row.raw_proto)
         return await self._client.download_any(body)
 
+    async def media_file(self, message_id: str) -> Path | None:
+        """The attachment as a file on disk, downloading it the first time."""
+        row = await self.store.get_message(message_id)
+        if row is None or row.revoked_at:
+            return None
+        if row.media_ref and Path(row.media_ref).is_file():
+            return Path(row.media_ref)
+        blob = await self.download_media(message_id)
+        if not blob:
+            return None
+        from ..config import data_dir
+        cache = data_dir() / "media"
+        cache.mkdir(parents=True, exist_ok=True)
+        # The id comes from the other end, so nothing path-like survives.
+        stem = re.sub(r"[^A-Za-z0-9_-]", "_", message_id)
+        path = cache / (stem + _extension(row.media_meta, blob, row.type))
+        path.write_bytes(blob)
+        await self.store.set_media_ref(message_id, str(path))
+        return path
+
     async def _record(self, jid, resp, text: str, kind: str,
                       blob: bytes | None = None) -> dict:
         message_id = getattr(resp, "ID", "") or ""
@@ -856,6 +878,28 @@ def _sniff_mime(blob: bytes, kind: str) -> str:
                 return "image/webp" if blob[8:12] == b"WEBP" else "audio/wav"
             return mime
     return _BY_KIND.get(kind, "application/octet-stream")
+
+
+_EXTENSIONS = {
+    "image/jpeg": ".jpg", "image/png": ".png", "image/gif": ".gif",
+    "image/webp": ".webp", "audio/ogg": ".ogg", "audio/mpeg": ".mp3",
+    "audio/mp4": ".m4a", "audio/wav": ".wav", "video/mp4": ".mp4",
+    "application/pdf": ".pdf",
+}
+
+
+def media_mime(meta: dict, blob: bytes, kind: str) -> str:
+    """The declared mimetype without its parameters, or a sniffed one."""
+    declared = str((meta or {}).get("mimetype") or "").split(";")[0].strip().lower()
+    return declared or _sniff_mime(blob, kind)
+
+
+def _extension(meta: dict, blob: bytes, kind: str) -> str:
+    known = _EXTENSIONS.get(media_mime(meta, blob, kind))
+    if known:
+        return known
+    suffix = Path(str((meta or {}).get("file_name") or "")).suffix
+    return suffix.lower() if re.fullmatch(r"\.[A-Za-z0-9]{1,8}", suffix) else ".bin"
 
 
 def _enum_name(message, field: str) -> str:

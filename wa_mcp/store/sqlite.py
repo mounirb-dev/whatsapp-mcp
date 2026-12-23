@@ -315,7 +315,8 @@ class SQLiteStore(Store):
 
     async def get_message(self, message_id: str) -> Message | None:
         row = await (await self.db.execute(
-            f"SELECT {_COLS} FROM messages WHERE message_id = ?", (message_id,))).fetchone()
+            f"SELECT {_COLS}, raw_proto FROM messages WHERE message_id = ?",
+            (message_id,))).fetchone()
         return _msg(row) if row else None
 
     async def search(self, query: str, *, chat_jid: str | None = None,
@@ -398,6 +399,7 @@ def _msg(r: aiosqlite.Row) -> Message:
         quoted_id=r["quoted_id"], edited_at=r["edited_at"], revoked_at=r["revoked_at"],
         status=(r["status"] if "status" in r.keys() else "sent") or "sent",
         status_at=r["status_at"] if "status_at" in r.keys() else None,
+        raw_proto=r["raw_proto"] if "raw_proto" in r.keys() else None,
     )
 
 

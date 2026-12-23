@@ -111,6 +111,7 @@ class Settings:
     public_base_url: str = ""
     log_level: str = "INFO"
     store_raw_proto: bool = False
+    transcribe_model: str = "small"
     device_os: str = "Chrome"
     device_platform: str = "CHROME"
     allow_open: bool = False
@@ -128,6 +129,7 @@ class Settings:
             public_base_url=os.getenv("PUBLIC_BASE_URL", "").rstrip("/"),
             log_level=os.getenv("LOG_LEVEL", "INFO"),
             store_raw_proto=_flag("WA_STORE_RAW_PROTO", False),
+            transcribe_model=os.getenv("WA_TRANSCRIBE_MODEL") or "small",
             device_os=os.getenv("WA_DEVICE_OS", "Chrome"),
             device_platform=os.getenv("WA_DEVICE_PLATFORM", "CHROME"),
             allow_open=_flag("WA_ALLOW_OPEN", False),

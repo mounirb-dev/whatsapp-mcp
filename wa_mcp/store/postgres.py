@@ -236,7 +236,7 @@ class PostgresStore(Store):
     async def get_message(self, message_id: str) -> Message | None:
         async with self.pool.acquire() as c:
             r = await c.fetchrow(
-                f"SELECT {_COLS} FROM wa_messages WHERE message_id=$1", message_id)
+                f"SELECT {_COLS}, raw_proto FROM wa_messages WHERE message_id=$1", message_id)
         return _msg(r) if r else None
 
     async def search(self, query: str, *, chat_jid: str | None = None, limit: int = 25,
@@ -325,6 +325,7 @@ def _msg(r) -> Message:
         type=r["type"], text=r["text"], media_ref=r["media_ref"], media_meta=meta or {},
         quoted_id=r["quoted_id"], edited_at=r["edited_at"], revoked_at=r["revoked_at"],
         status=r["status"] or "sent", status_at=r["status_at"],
+        raw_proto=r["raw_proto"] if "raw_proto" in r.keys() else None,
     )
 
 
